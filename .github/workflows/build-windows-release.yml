@@ -23,6 +23,13 @@ jobs:
           ref: ${{ inputs.ref }}
           submodules: recursive
 
+      # Le paquet MSYS2 cmake-cmcldeps n'existe plus (deja retire sur main d'OpenRV)
+      - name: Patch action (paquet MSYS2 retire)
+        shell: pwsh
+        run: |
+          $f = '.github/actions/build-windows/action.yml'
+          (Get-Content $f) | Where-Object { $_ -notmatch 'mingw-w64-x86_64-cmake-cmcldeps' } | Set-Content $f
+
       # Reutilise l'action officielle du depot (MSVC 14.40, MSYS2, Qt, Python, CMake, build, install)
       - uses: ./.github/actions/build-windows
         with:
