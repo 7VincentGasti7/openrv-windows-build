@@ -1,0 +1,46 @@
+# Build OpenRV (tag choisi) pour Windows et publie le resultat en artifact telechargeable.
+name: Build OpenRV Windows (artifact)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Tag ou branche OpenRV a builder"
+        required: true
+        default: "v4.1.1"
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 360
+    env:
+      SCCACHE_GHA_ENABLED: false
+    steps:
+      - name: Checkout OpenRV ${{ inputs.ref }}
+        uses: actions/checkout@v4
+        with:
+          repository: AcademySoftwareFoundation/OpenRV
+          ref: ${{ inputs.ref }}
+          submodules: recursive
+
+      # Reutilise l'action officielle du depot (MSVC 14.40, MSYS2, Qt, Python, CMake, build, install)
+      - uses: ./.github/actions/build-windows
+        with:
+          build-type: Release
+          qt-version: "6.5.3"
+          python-version: "3.11"
+          cmake-version: "3.31.6"
+          vfx-platform: CY2025
+          msvc-component: "14.40.17.10.x86.x64"
+          msvc-compiler: "14.40.33807"
+
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path _install\* -DestinationPath OpenRV-${{ inputs.ref }}-windows-x64.zip
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenRV-${{ inputs.ref }}-windows-x64
+          path: OpenRV-${{ inputs.ref }}-windows-x64.zip
+          retention-days: 30
